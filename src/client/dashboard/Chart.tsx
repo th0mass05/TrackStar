@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import type { FieldDef } from '../../shared/module.ts';
 import { formatDate } from '../../shared/dates.ts';
 import type { ChartKind } from './boxes.ts';
@@ -14,6 +14,14 @@ interface Props {
   average: (number | null)[] | null;
   target: number | null;
   maxGap: number;
+  /** Marks each value on a line. */
+  dots?: boolean;
+  /** The day being edited, marked on the chart. */
+  selected: string | null;
+  /** Called with a day and its horizontal position. Histograms have no days to pick. */
+  onPick: (date: string, x: number) => void;
+  /** What a click does on a day with or without a value, if not entering one. Must not change between renders. */
+  pickHint?: (logged: boolean) => string | null;
 }
 
 /** One hoverable position: a day, a week of bars, or a histogram bin. */
@@ -25,6 +33,8 @@ interface Mark {
   heading: string;
   reading: string;
   notes: string[];
+  /** The last day it covers. */
+  day: number | null;
 }
 
 const HEIGHT = 190;
@@ -43,7 +53,7 @@ function barPath(x: number, y: number, width: number, height: number): string {
   return `M${x} ${y + height}v${-(height - r)}q0 ${-r} ${r} ${-r}h${width - 2 * r}q${r} 0 ${r} ${r}v${height - r}z`;
 }
 
-export function Chart({ kind, label, field, days, average, target, maxGap }: Props) {
+export function Chart({ kind, label, field, days, average, target, maxGap, dots = false, selected, onPick, pickHint }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
@@ -71,6 +81,7 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
         heading: whole ? `Score ${bin.from}` : `${formatNumber(bin.from)} to under ${formatNumber(bin.to)} ${unit}`,
         reading: `${bin.count} ${bin.count === 1 ? 'day' : 'days'}`,
         notes: [],
+        day: null,
       }));
     }
     const span = weekly ? 7 : 1;
@@ -86,6 +97,10 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
       if (weekly && value !== null) notes.push(`Average of ${logged} logged ${logged === 1 ? 'day' : 'days'}`);
       if (slice.some((d) => d.estimated)) notes.push(weekly ? 'Includes estimates' : 'Estimated');
       if (avg !== null) notes.push(`7-day average ${formatAverage(avg)}`);
+      const hint = pickHint
+        ? pickHint(value !== null)
+        : weekly ? 'Click to edit a day' : value === null ? 'Click to add a value' : 'Click to change';
+      if (hint) notes.push(hint);
       return {
         start: from / days.length,
         size: slice.length / days.length,
@@ -95,9 +110,10 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
           : formatDate(slice[0]!.date, true),
         reading: value === null ? 'Not logged' : `${weekly ? formatAverage(value) : formatNumber(value)} ${unit}`,
         notes,
+        day: end - 1,
       };
     });
-  }, [days, average, isHistogram, weekly, field, unit]);
+  }, [days, average, isHistogram, weekly, field, unit, pickHint]);
 
   const shownTarget = isHistogram ? null : target;
   const plotted = [...marks.map((m) => m.value), ...(isHistogram ? [] : (average ?? [])), shownTarget].filter((v) => v !== null);
@@ -134,6 +150,13 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
     setActive(index === -1 ? marks.length - 1 : index);
   }
 
+  function pickDay(event: MouseEvent<SVGSVGElement>) {
+    if (isHistogram) return;
+    const fraction = (event.clientX - event.currentTarget.getBoundingClientRect().left - left) / plotWidth;
+    const day = Math.min(days.length - 1, Math.max(0, Math.floor(fraction * days.length)));
+    onPick(days[day]!.date, dayX(day));
+  }
+
   function onKeyDown(event: KeyboardEvent) {
     const last = marks.length - 1;
     const moves: Record<string, number> = {
@@ -142,7 +165,11 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
       Home: 0,
       End: last,
     };
-    if (event.key === 'Escape') setActive(null);
+    const day = active === null ? null : (marks[active]?.day ?? null);
+    if (event.key === 'Enter' && day !== null) {
+      event.preventDefault();
+      onPick(days[day]!.date, dayX(day));
+    } else if (event.key === 'Escape') setActive(null);
     else if (event.key in moves) {
       event.preventDefault();
       setActive(moves[event.key]!);
@@ -155,6 +182,7 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
   const targetWidth = targetText.length * 6.5;
   const faint = average !== null && !isHistogram;
   const runs = segments(values, maxGap);
+  const selectedDay = isHistogram ? -1 : days.findIndex((d) => d.date === selected);
 
   return (
     <div
@@ -162,7 +190,7 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
       className="chart"
       role="group"
       tabIndex={0}
-      aria-label={`${label} chart. Use the left and right arrow keys to read values.`}
+      aria-label={`${label} chart. Use the left and right arrow keys to read values${isHistogram ? '' : `, and Enter to ${pickHint ? 'open' : 'change'} one`}.`}
       onKeyDown={onKeyDown}
       onBlur={() => setActive(null)}
     >
@@ -171,6 +199,8 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
           width={width}
           height={HEIGHT}
           aria-hidden="true"
+          className={isHistogram ? undefined : 'pickable'}
+          onClick={pickDay}
           onPointerMove={pick}
           onPointerDown={pick}
           onPointerLeave={() => setActive(null)}
@@ -211,6 +241,9 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
             </>
           )}
 
+          {selectedDay >= 0 && (
+            <line className="selected-day" x1={dayX(selectedDay)} x2={dayX(selectedDay)} y1={TOP} y2={TOP + PLOT} />
+          )}
           {current && !fromZero && <line className="crosshair" x1={currentX} x2={currentX} y1={TOP} y2={TOP + PLOT} />}
 
           {kind === 'line' && <path className={`mark-line${faint ? ' faint' : ''}`} d={toLine(values)} />}
@@ -220,8 +253,10 @@ export function Chart({ kind, label, field, days, average, target, maxGap }: Pro
                 <circle key={i} className={`mark-dot${faint ? ' faint' : ''}`} cx={dayX(i)} cy={y(v)} r={plotWidth / days.length < 7 ? 2.5 : 4} />
               ),
             )}
+          {kind === 'line' && dots &&
+            values.map((v, i) => v !== null && <circle key={i} className="mark-dot" cx={dayX(i)} cy={y(v)} r={4} />)}
           {/* A day with no neighbours has no line, so it needs a dot to be seen. */}
-          {kind === 'line' &&
+          {kind === 'line' && !dots &&
             runs
               .filter((run) => run.length === 1)
               .map(([i]) => <circle key={i} className="mark-dot" cx={dayX(i!)} cy={y(values[i!]!)} r={4} />)}

@@ -3,11 +3,12 @@ import { defineModule } from '../../shared/module.ts';
 export default defineModule({
   id: 'supplements',
   name: 'Supplements',
-  description: 'A daily yes or no for each supplement you take.',
   order: 80,
-  defaultEnabled: true,
+  parts: {
+    taken: { name: 'Supplements', package: 'supplements', questions: ['taken'] },
+  },
   fields: { taken: { label: 'Taken', type: 'checklist', required: true, itemsFrom: 'items' } },
-  options: { items: { label: 'Supplements', type: 'list', default: [] } },
+  options: { items: { label: 'Supplements', type: 'list', default: [], needs: ['taken'] } },
   questions: [
     {
       id: 'taken',
@@ -17,5 +18,5 @@ export default defineModule({
       when: (o) => Array.isArray(o.items) && o.items.length > 0,
     },
   ],
-  widgets: [],
+  widgets: [{ kind: 'checklist', id: 'taken', title: 'Supplements', field: 'taken' }],
 });

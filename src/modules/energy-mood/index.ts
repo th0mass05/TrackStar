@@ -4,19 +4,22 @@ import { defineModule } from '../../shared/module.ts';
 export default defineModule({
   id: 'energy-mood',
   name: 'Energy & mood',
-  description: 'Two 1–5 scores, or one combined score.',
   order: 30,
-  defaultEnabled: true,
+  parts: {
+    energy: { name: 'Daily energy', questions: ['energy', 'merged'] },
+    mood: { name: 'Daily mood', questions: ['mood', 'merged'] },
+  },
   fields: {
     energy: { label: 'Energy', type: 'scale', min: 1, max: 5 },
     mood: { label: 'Mood', type: 'scale', min: 1, max: 5 },
     combined: { label: 'Energy & mood', type: 'scale', min: 1, max: 5 },
   },
   options: {
-    merged: { label: 'Use one combined score', type: 'boolean', default: false },
+    merged: { label: 'Use one combined score', type: 'boolean', default: false, needs: ['energy', 'mood'] },
   },
   questions: [
-    { id: 'separate', prompt: 'How were your energy and mood?', fields: ['energy', 'mood'], when: (o) => !o.merged },
+    { id: 'energy', prompt: 'How was your energy?', fields: ['energy'], when: (o) => !o.merged },
+    { id: 'mood', prompt: 'How was your mood?', fields: ['mood'], when: (o) => !o.merged },
     { id: 'merged', prompt: 'How did you feel overall?', fields: ['combined'], when: (o) => o.merged === true },
   ],
   widgets: [

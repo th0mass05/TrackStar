@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { addDays, daysBetween, formatDate } from '../../shared/dates.ts';
 import type { Box, Metric } from './boxes.ts';
+import { BoxFrame } from './BoxFrame.tsx';
 import { Chart } from './Chart.tsx';
 import { ChartIcon } from './ChartIcon.tsx';
 import { formatAverage, formatNumber, unitOf } from './format.ts';
@@ -13,17 +14,21 @@ interface Props {
   data: DailyData;
   from: string;
   to: string;
-  includeEstimates: boolean;
   asTable: boolean;
   editing: boolean;
   onEdit: () => void;
   editor: ReactNode;
+  /** The day being typed in, or null when the form is closed. */
+  entryDate: string | null;
+  /** x is the clicked position, or null when opened from the button. */
+  onEntry: (date: string, x: number | null) => void;
+  entryForm: ReactNode;
 }
 
 /** Extra days loaded before the period, so averages and rates are right from its first day. */
 export const LEAD_DAYS = 13;
 
-export function BoxCard({ box, metric, data, from, to, includeEstimates, asTable, editing, onEdit, editor }: Props) {
+export function BoxCard({ box, metric, data, from, to, asTable, editing, onEdit, editor, entryDate, onEntry, entryForm }: Props) {
   const { field } = metric;
   const title = box.title.trim() || metric.title;
   const unit = unitOf(field);
@@ -32,7 +37,7 @@ export function BoxCard({ box, metric, data, from, to, includeEstimates, asTable
     const rows = new Map(
       data.rows
         .filter((r) => r.module_id === metric.moduleId && r.field_id === metric.fieldId)
-        .filter((r) => typeof r.value === 'number' && (includeEstimates || r.source === 'measured'))
+        .filter((r) => typeof r.value === 'number')
         .map((r) => [r.date, r]),
     );
     const all: Day[] = daysBetween(addDays(from, -LEAD_DAYS), to).map((date) => {
@@ -40,50 +45,47 @@ export function BoxCard({ box, metric, data, from, to, includeEstimates, asTable
       return { date, value: row ? (row.value as number) : null, estimated: row?.source === 'estimated' };
     });
     return { days: all.slice(LEAD_DAYS), average: rollingAverage(all).slice(LEAD_DAYS), rate: weeklyRate(all) };
-  }, [data, metric, from, to, includeEstimates]);
+  }, [data, metric, from, to]);
 
   const overall = mean(days.map((d) => d.value));
-  const logged = days.filter((d) => d.value !== null);
   const target = metric.target
     ? (data.targets.has(`${metric.moduleId}/${metric.target.id}`)
         ? data.targets.get(`${metric.moduleId}/${metric.target.id}`)!
         : metric.target.defaultValue)
     : null;
-  const showAverage = box.average && !metric.weekly && average.some((v) => v !== null);
+  const showAverage = box.average && metric.everyDays === 1 && average.some((v) => v !== null);
+
+  // The graph itself takes new values, except where there isn't one with days on it.
+  const clickable = overall !== null && !asTable && box.chart !== 'number' && box.chart !== 'histogram';
 
   return (
-    <section
-      className={`box${box.wide ? ' wide' : ''}${editing ? ' editing' : ''}`}
-      data-colour={box.colour}
-      data-box={box.id}
-      aria-label={title}
-    >
-      <header>
-        <h2><span className="dot" aria-hidden="true" />{title}</h2>
-        <button type="button" className="quiet" aria-expanded={editing} onClick={onEdit}>
-          {editing ? 'Close' : 'Edit'}<span className="sr-only"> {title}</span>
+    <BoxFrame
+      box={box}
+      title={title}
+      editing={editing}
+      onEdit={onEdit}
+      editor={editor}
+      action={!clickable && (
+        <button type="button" className="quiet add-value" onClick={() => onEntry(to, null)}>
+          Add<span className="sr-only"> value to {title}</span>
         </button>
-      </header>
-
+      )}
+    >
       {overall === null ? (
         <div className="box-empty">
           <span className="series-ink"><ChartIcon kind={box.chart} size={36} /></span>
-          <p>Nothing logged in this period. {field.label} will show here once you log it.</p>
+          <p>Nothing logged</p>
         </div>
       ) : (
         <>
           <p className={`figure${box.chart === 'number' ? ' large' : ''}`}>
-            <strong>{formatAverage(overall)}</strong> {unit}
+            <strong>{formatAverage(overall)}</strong> {unit} average
           </p>
           <p className="muted caption">
-            Average of {logged.length} logged {logged.length === 1 ? 'day' : 'days'}
-            {box.chart === 'number' && target !== null && `, target ${formatNumber(target)}`}
-            {metric.showRate && rate && (
-              <>
-                {'. Last 7 days: '}
-                {signed(rate.change)} {field.unit}/week ({signed(rate.percent)}%)
-              </>
-            )}
+            {[
+              metric.showRate && rate && `${signed(rate.change)} ${field.unit} this week`,
+              box.chart === 'number' && target !== null && `Target ${formatNumber(target)}`,
+            ].filter(Boolean).join(', ')}
           </p>
           {asTable ? (
             <div className="table-scroll" tabIndex={0} role="region" aria-label={`${title} values`}>
@@ -120,7 +122,9 @@ export function BoxCard({ box, metric, data, from, to, includeEstimates, asTable
                   days={days}
                   average={showAverage ? average : null}
                   target={target}
-                  maxGap={metric.weekly ? 10 : 2}
+                  maxGap={metric.everyDays === 1 ? 2 : metric.everyDays + 3}
+                  selected={entryDate}
+                  onPick={onEntry}
                 />
                 {showAverage && box.chart !== 'histogram' && (
                   <p className="legend muted">
@@ -133,8 +137,8 @@ export function BoxCard({ box, metric, data, from, to, includeEstimates, asTable
           )}
         </>
       )}
-      {editing && editor}
-    </section>
+      {entryForm}
+    </BoxFrame>
   );
 }
 

@@ -3,9 +3,10 @@ import { defineModule } from '../../shared/module.ts';
 export default defineModule({
   id: 'alcohol',
   name: 'Alcohol',
-  description: 'Units of alcohol per day.',
   order: 110,
-  defaultEnabled: false,
+  parts: {
+    units: { name: 'Alcohol', package: 'substances', questions: ['units'] },
+  },
   fields: { units: { label: 'Alcohol', type: 'number', unit: 'units', required: true, min: 0, step: 0.5 } },
   questions: [{ id: 'units', prompt: 'How many units of alcohol did you drink?', fields: ['units'] }],
   targets: {

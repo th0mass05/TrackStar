@@ -3,9 +3,10 @@ import { defineModule } from '../../shared/module.ts';
 export default defineModule({
   id: 'water',
   name: 'Water',
-  description: 'Litres of water per day.',
   order: 100,
-  defaultEnabled: false,
+  parts: {
+    litres: { name: 'Water', package: 'nutrition', questions: ['litres'] },
+  },
   fields: { litres: { label: 'Water', type: 'number', unit: 'L', required: true, min: 0, step: 0.25 } },
   questions: [{ id: 'litres', prompt: 'How much water did you drink?', fields: ['litres'] }],
   targets: {

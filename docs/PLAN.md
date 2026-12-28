@@ -14,17 +14,25 @@ The contract is [`src/shared/module.ts`](../src/shared/module.ts). [`bodyweight`
 
 ```
 src/modules/<id>/
-  index.ts          fields, questions, widgets, targets, options (required)
-  widgets.tsx       custom dashboard components, if it needs any (not wired up yet)
+  index.ts          parts, fields, questions, widgets, targets, options (required)
+  widgets.tsx       its own dashboard boxes, if it needs any
 ```
 
 The app finds modules by scanning the folder, so adding one means creating `src/modules/<id>/index.ts`. Most need no new tables. One that does also needs a file in `supabase/migrations`.
+
+### Parts and packages
+
+A module folder is split into **parts**. A part is what the user sees and switches on or off as one module, such as "Sleep quality". It names the package it comes in; the packages are listed in [`src/shared/packages.ts`](../src/shared/packages.ts). Splitting a folder into parts never changes the ids its data is stored under.
+
+- **A new account has nothing on.** Accounts from before packages keep what they had (`LEGACY_*` in `src/client/catalogue.ts`).
+- **Today is split by package.** A package the user made takes its modules out of the ready-made one. Modules in no package come under Other.
+- **`afterYes`** holds a question back until a yes or no field is answered yes, such as sets after gym attendance.
 
 ## Data model
 
 | Table | Holds |
 | --- | --- |
-| `module_settings` | On/off and options per module |
+| `module_settings` | Which parts are on and the options per module, plus the user's own modules, packages and goals (`custom-…`, `package-…`, `goal-…`) |
 | `targets` | Target values with a start date, so changing one doesn't alter past weeks |
 | `daily_values` | One value per field per day, measured or estimated |
 | `records` | Several entries per day: meals, purchases |
@@ -37,35 +45,36 @@ Rules:
 - **Dates are your local calendar date**, sent by the browser. A night's sleep belongs to the day you woke up.
 - **Calculated numbers are not stored**: 1RM, records, rolling averages, plateaus. Editing an old entry then corrects everything. Sleep hours are the exception, because you can override them.
 - **Weight is stored as entered** for its load type. Lifts are compared only within the same load type.
+- **Totals from records are not stored** either. Meals add up to the day's calories and purchases to its spending, unless a total is typed. A day with an incomplete record has no total for that field.
+- **A goal's daily amounts are rows in `targets`**, one per field, so two goals that use the same field share its number.
+- **Modules you add yourself** are rows in `module_settings` (`custom-…`, with the title, value type and frequency under `options.custom`). `src/client/customModules.ts` turns them into ordinary modules.
 - **The split is a repeating cycle** from a start date, so it can be 7 days or any other length.
 
 ## Pages
 
 | Route | Page | Status |
 | --- | --- | --- |
-| `/` | Today: status and check-in button | Lists enabled modules |
-| `/check-in/:date?` | Guided check-in; a date backfills | Placeholder |
-| `/workout/:id?` | Log or edit a gym session | Placeholder |
-| `/spending` | Add purchases | Placeholder |
-| `/dashboard` | Cards and charts | Works for daily numbers and scores; training and spending still to come |
-| `/strength/:exerciseId?` | Progress per exercise | Placeholder |
+| `/`, `/day/:date` | Today: the check-in as one list of values; a date opens a past day | Works for daily answers; the chat at the bottom isn't connected to a model yet |
+| `/workout/:id` | Log (`new`) or edit a gym session, prefilled from the last one of that type | Works; no RPE input or split yet |
+| `/new`, `/new/:packageId` | Packages, then every module on its own; make your own of either | Works |
+| `/goals`, `/goals/new/:preset`, `/goals/:id` | Goals: what to track, daily goals, future goals, progress | Works |
+| `/dashboard` | Cards and charts | Works, with gym attendance, strength, logged sets, meals and spending |
 | `/calendar` | Gym and check-in heatmap; opens past days | Placeholder |
-| `/weekly` | Weekly summary | Placeholder |
-| `/settings` | Modules, targets, options, reminder, theme | Module on/off works |
+| `/settings` | Theme, reminder, log out | Theme and log out work |
 | `/data` | Import and export | Placeholder |
 
 ## Build order
 
 1. **Structure**: module system, schema, page routes. *Done.*
-2. **Check-in**: save and read daily values, inputs, skip, same as yesterday, backfill, Today status, module options and targets in Settings.
-3. **Workout flow**: exercise library, sets, prefill from the last session, split.
-4. **Dashboard**: cards, charts, date range, include or exclude estimates.
-5. **Strength, calendar, weekly summary.**
-6. **Import, export, reminder.**
+2. **Check-in**: save and read daily values, inputs, skip, same as yesterday, backfill, Today status, module options. *Done, except the calorie buffer.*
+3. **Workout flow**: exercise library, sets, prefill from the last session. *Done, except the split.*
+4. **Dashboard**: cards, charts, date range, typing values straight into a chart.
+5. **Packages and goals.** *Done.*
+6. **Calendar.**
+7. **Import, export, reminder.**
 
 ## Open questions
 
 1. **Reminders.** A notification while the app is closed needs web push sent from a scheduled Supabase function, and on iPhone the app must be added to the Home Screen.
-2. **Meals and daily totals.** If a day has both, which counts? Suggested: the meal sum fills in the total, and you can override it.
-3. **Plateau rule.** Suggested: no new best estimated 1RM in the last 3 sessions of that exercise.
-4. **"Close to" kcal target.** How near counts as a hit? Suggested: within 5%.
+2. **Plateau rule.** Suggested: no new best estimated 1RM in the last 3 sessions of that exercise.
+3. **"About" goals.** Within 5% counts as a hit for now.

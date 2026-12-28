@@ -1,0 +1,45 @@
+.gym .title-row { align-items: center; margin-bottom: 1.25rem; }
+.gym .title-row h1 { margin: 0; overflow-wrap: anywhere; }
+.gym .title-row input { flex: none; border-color: transparent; }
+.gym .title-row input:hover { border-color: var(--control); }
+.gym-links { display: flex; gap: 1rem; }
+.gym-links a { display: grid; place-items: center; min-height: 44px; }
+
+.types { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.inline-form { display: flex; gap: 0.5rem; }
+.inline-form > input, .inline-form > select { flex: 1; min-width: 0; }
+
+.exercise { padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.exercise-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.exercise h2 { margin: 0; }
+.exercise-head button { display: grid; place-items: center; width: 44px; margin-right: -0.875rem; padding: 0; }
+.set-row { display: grid; grid-template-columns: 2.75rem 1fr 1fr 2.75rem; align-items: center; justify-items: center; gap: 0.5rem; margin-left: -0.75rem; }
+.set-row.muted { font-size: 0.875rem; }
+.set-row.muted select { min-height: 36px; padding: 0; text-align: center; text-align-last: center; border-color: transparent; max-width: 100%; }
+.set-row input:not([type='checkbox']) { width: 100%; padding: 0; text-align: center; color: var(--muted); border-color: transparent; font-variant-numeric: tabular-nums; }
+.set-row.done input { color: var(--text); font-weight: 600; }
+.set-row button { width: 44px; padding: 0; }
+.set-row input[type='checkbox'] { position: relative; width: 1.625rem; height: 1.625rem; }
+.set-row input[type='checkbox']::before { content: ''; position: absolute; inset: -0.625rem; }
+.add-set { margin-left: -0.625rem; font-size: 0.875rem; }
+
+.add-exercise { display: grid; gap: 0.5rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.add-exercise p { margin: 0; }
+.gym details { border-top: 1px solid var(--line); }
+.gym summary { min-height: 48px; padding: 0.75rem 0; color: var(--muted); cursor: pointer; }
+.gym details .row input { width: 9rem; text-align: right; }
+.gym details .row input[aria-invalid='true'] { border-color: var(--error); }
+.gym details textarea { display: block; width: 100%; margin: 0.5rem 0; padding: 0.625rem 0.75rem; resize: vertical; }
+.gym details .danger { margin-left: -0.625rem; color: var(--error); }
+.save-bar { position: sticky; bottom: var(--nav-space); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 0; background: var(--bg); }
+.save-bar p { flex: 1 0 100%; margin: 0; }
+
+/* Dashboard boxes */
+.pick-exercise { align-self: flex-start; max-width: 100%; margin: 0.25rem 0 0.75rem; }
+.log-link { margin: 0 0 0.5rem; }
+.log-link a { display: inline-grid; align-items: center; min-height: 44px; }
+.table-scroll.logged { max-height: 22rem; }
+.logged tr.session > * { padding-top: 1rem; color: var(--text); font-weight: 600; }
+.logged tbody:first-of-type tr.session > * { padding-top: 0.375rem; }
+.logged th { width: 45%; overflow-wrap: anywhere; vertical-align: top; }
+.logged td { padding-right: 0.75rem; }

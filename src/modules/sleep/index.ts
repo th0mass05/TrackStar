@@ -17,14 +17,24 @@ export function sleepHours(values: DayValues): number | null {
 export default defineModule({
   id: 'sleep',
   name: 'Sleep',
-  description: 'Bedtime, wake time, hours and quality.',
   order: 20,
-  defaultEnabled: true,
+  parts: {
+    times: { name: 'Sleep time and wake-up time', package: 'sleep', questions: ['times'] },
+    quality: { name: 'Sleep quality', package: 'sleep', questions: ['quality'] },
+    morningEnergy: { name: 'Morning energy', package: 'sleep', questions: ['morningEnergy'] },
+    morningMood: { name: 'Morning mood', package: 'sleep', questions: ['morningMood'] },
+    wakings: { name: 'Times woken up', package: 'sleep', questions: ['wakings'] },
+    naps: { name: 'Naps', package: 'sleep', questions: ['naps'] },
+  },
   fields: {
     bedtime: { label: 'Bedtime', type: 'time' },
     wakeTime: { label: 'Wake time', type: 'time' },
     hours: { label: 'Hours slept', type: 'number', unit: 'h', required: true, min: 0, max: 24, step: 0.1, derive: sleepHours },
-    quality: { label: 'Quality', type: 'scale', min: 1, max: 5 },
+    quality: { label: 'Sleep quality', type: 'scale', min: 1, max: 5 },
+    morningEnergy: { label: 'Morning energy', type: 'scale', min: 1, max: 5 },
+    morningMood: { label: 'Morning mood', type: 'scale', min: 1, max: 5 },
+    wakings: { label: 'Times woken up', type: 'number', min: 0, max: 50 },
+    naps: { label: 'Naps', type: 'number', unit: 'min', min: 0, max: 1440, step: 5 },
   },
   questions: [
     {
@@ -34,6 +44,10 @@ export default defineModule({
       sameAsYesterday: true,
     },
     { id: 'quality', prompt: 'How well did you sleep?', fields: ['quality'] },
+    { id: 'morningEnergy', prompt: 'How was your energy this morning?', fields: ['morningEnergy'] },
+    { id: 'morningMood', prompt: 'How was your mood this morning?', fields: ['morningMood'] },
+    { id: 'wakings', prompt: 'How many times did you wake up?', fields: ['wakings'] },
+    { id: 'naps', prompt: 'How long did you nap?', fields: ['naps'] },
   ],
   targets: {
     hours: { label: 'Sleep', field: 'hours', direction: 'at-least', defaultValue: null },
@@ -42,5 +56,9 @@ export default defineModule({
     { kind: 'average-card', id: 'sleep-average', title: 'Sleep', field: 'hours', target: 'hours' },
     { kind: 'bar', id: 'sleep-hours', title: 'Hours slept', field: 'hours', target: 'hours' },
     { kind: 'line', id: 'sleep-quality', title: 'Sleep quality', field: 'quality' },
+    { kind: 'line', id: 'morning-energy', title: 'Morning energy', field: 'morningEnergy' },
+    { kind: 'line', id: 'morning-mood', title: 'Morning mood', field: 'morningMood' },
+    { kind: 'bar', id: 'wakings', title: 'Times woken up', field: 'wakings' },
+    { kind: 'bar', id: 'naps', title: 'Naps', field: 'naps' },
   ],
 });

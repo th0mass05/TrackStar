@@ -5,14 +5,14 @@ import { buildRegistry, defineModule } from '../src/shared/module.ts';
 
 test('every module in the brief is discovered, in order', () => {
   expect(modules.map((m) => m.id)).toEqual([
-    'bodyweight', 'sleep', 'energy-mood', 'stress', 'steps', 'nutrition', 'training',
-    'supplements', 'study', 'water', 'alcohol', 'spending', 'body-measurements', 'notes',
+    'bodyweight', 'sleep', 'energy-mood', 'stress', 'steps', 'nutrition', 'training', 'cardio',
+    'supplements', 'study', 'water', 'alcohol', 'substances', 'spending', 'money', 'body-measurements', 'notes',
   ]);
 });
 
 test('a module whose id differs from its folder is rejected', () => {
   const def = defineModule({
-    id: 'a', name: 'A', description: '', order: 1, defaultEnabled: true, fields: {}, questions: [], widgets: [],
+    id: 'a', name: 'A', order: 1, parts: {}, fields: {}, questions: [], widgets: [],
   });
   expect(() => buildRegistry([{ folder: 'b', def }])).toThrow('must match the folder name');
 });

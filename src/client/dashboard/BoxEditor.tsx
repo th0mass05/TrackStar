@@ -1,25 +1,32 @@
 import { useId } from 'react';
-import { CHARTS, COLOURS, type Box, type ChartKind } from './boxes.ts';
+import { CHARTS, COLOURS, type Box, type ChartKind, type Colour } from './boxes.ts';
 import { ChartIcon } from './ChartIcon.tsx';
 
 interface Props {
   box: Box;
   defaultTitle: string;
   weekly: boolean;
+  /** Drawn by its module, so it has no graph type. `plain` ones have no colour either. */
+  custom?: { plain?: boolean };
   canMoveEarlier: boolean;
   canMoveLater: boolean;
   onChange: (change: Partial<Box>) => void;
+  onColourAll: () => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onDone: () => void;
 }
 
-export function BoxEditor({ box, defaultTitle, weekly, canMoveEarlier, canMoveLater, onChange, onMove, onRemove, onDone }: Props) {
+function colourName(colour: Colour): string {
+  return colour === 'mono' ? 'black or white' : colour;
+}
+
+export function BoxEditor({ box, defaultTitle, weekly, custom, canMoveEarlier, canMoveLater, onChange, onColourAll, onMove, onRemove, onDone }: Props) {
   const id = useId();
-  const hasTimeline = box.chart !== 'histogram' && box.chart !== 'number';
+  const hasTimeline = !custom && box.chart !== 'histogram' && box.chart !== 'number';
   return (
     <div className="editor">
-      <fieldset>
+      {!custom && <fieldset>
         <legend>Graph type</legend>
         <div className="choices">
           {(Object.keys(CHARTS) as ChartKind[]).map((kind) => (
@@ -31,17 +38,17 @@ export function BoxEditor({ box, defaultTitle, weekly, canMoveEarlier, canMoveLa
           ))}
         </div>
         {box.chart === 'histogram' && <p className="muted hint">Counts how many days fell in each range.</p>}
-      </fieldset>
+      </fieldset>}
 
-      <fieldset>
-        <legend>Colour: {box.colour}</legend>
+      {!custom?.plain && <fieldset>
+        <legend>Colour: {colourName(box.colour)}</legend>
         <div className="swatches">
           {COLOURS.map((colour) => (
-            <label key={colour} className="swatch" data-colour={colour} title={colour}>
+            <label key={colour} className="swatch" data-colour={colour} title={colourName(colour)}>
               <input
                 type="radio"
                 name={`${id}-colour`}
-                aria-label={colour}
+                aria-label={colourName(colour)}
                 checked={box.colour === colour}
                 onChange={() => onChange({ colour })}
               />
@@ -49,7 +56,8 @@ export function BoxEditor({ box, defaultTitle, weekly, canMoveEarlier, canMoveLa
             </label>
           ))}
         </div>
-      </fieldset>
+        <button type="button" className="apply-all" onClick={onColourAll}>Apply to all boxes</button>
+      </fieldset>}
 
       <label className="text-field">
         Name

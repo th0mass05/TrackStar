@@ -13,7 +13,7 @@ export function AuthGate({ children }: { children: (userId: string) => ReactNode
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <p className="empty">Loading…</p>;
-  if (session === null) return <Login />;
+  if (session === undefined) return <main><p className="empty">Loading…</p></main>;
+  if (session === null) return <main><Login /></main>;
   return children(session.user.id);
 }

@@ -1,8 +1,14 @@
 import { expect, test } from 'vitest';
-import { COLOURS, defaultBoxes, moveBox, parseBoxes } from '../src/client/dashboard/boxes.ts';
+import { COLOURS, customsOf, fromSaved, moveBox, parseBoxes, toSaved } from '../src/client/dashboard/boxes.ts';
 import { histogram, niceTicks, rollingAverage, segments, weeklyRate, type Day } from '../src/client/dashboard/series.ts';
+import { widgetComponent } from '../src/client/dashboard/widgets.ts';
+import { catalogueOf, SETUP } from '../src/client/catalogue.ts';
 import { modules } from '../src/client/registry.ts';
+import { withParts } from '../src/shared/module.ts';
 import { addDays, daysBetween, isDate } from '../src/shared/dates.ts';
+
+const none = () => undefined;
+const defaultBoxes = () => fromSaved(null, modules, none).boxes;
 
 const days = (...values: (number | null)[]): Day[] =>
   values.map((value, i) => ({ date: addDays('2026-01-01', i), value, estimated: false }));
@@ -38,11 +44,10 @@ test('histograms count every value once', () => {
 });
 
 test('default boxes cover the chartable modules and survive saving', () => {
-  const boxes = defaultBoxes(modules);
-  expect(boxes.map((b) => b.fieldId)).toEqual([
-    'weight', 'hours', 'quality', 'energy', 'mood', 'stress', 'steps', 'kcal', 'protein',
-    'hours', 'litres', 'units', 'waist',
-  ]);
+  const boxes = defaultBoxes();
+  expect(boxes.slice(0, 5).map((b) => b.fieldId)).toEqual(['weight', 'hours', 'quality', 'morningEnergy', 'morningMood']);
+  expect(boxes.filter((b) => b.moduleId === 'training').map((b) => b.fieldId)).toEqual(['energy', 'attendance', 'strength', 'sets']);
+  expect(new Set(boxes.map((b) => `${b.moduleId}/${b.fieldId}`)).size).toBe(boxes.length);
   expect(parseBoxes(JSON.parse(JSON.stringify(boxes)))).toEqual(boxes);
 });
 
@@ -53,7 +58,7 @@ test('unknown saved settings fall back instead of breaking the page', () => {
 });
 
 test('moving a box skips hidden ones', () => {
-  const boxes = defaultBoxes(modules).slice(0, 3);
+  const boxes = defaultBoxes().slice(0, 3);
   const [a, b, c] = boxes;
   const visible = (box: { id: string }) => box.id !== b!.id;
   expect(moveBox(boxes, a!.id, 1, visible)).toEqual([c, b, a]);
@@ -63,4 +68,30 @@ test('moving a box skips hidden ones', () => {
 test('dates cross months and reject impossible days', () => {
   expect(daysBetween('2026-02-27', '2026-03-01')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01']);
   expect(isDate('2026-02-30')).toBe(false);
+});
+
+test('an older layout gains the gym boxes once, and removed boxes stay removed', () => {
+  // What the app stored before packages: no version, and only the gym boxes noted, if anything.
+  const enabled = catalogueOf({ [SETUP]: { enabled: true, options: { legacy: true } } }).enabled;
+  const start = fromSaved(null, enabled, none).boxes;
+  const old = start.filter((b) => b.moduleId !== 'training' && b.fieldId !== 'protein').map((b) => ({ ...b, colour: 'pink' as const }));
+  const loaded = fromSaved(old, enabled, none);
+  expect(loaded.boxes.filter((b) => b.moduleId !== 'training')).toEqual(old);
+  expect(loaded.boxes.filter((b) => b.moduleId === 'training').map((b) => b.fieldId)).toEqual(['attendance', 'strength', 'sets']);
+
+  const removed = { ...loaded, boxes: loaded.boxes.filter((b) => b.fieldId !== 'sets') };
+  expect(fromSaved(toSaved(removed), enabled, none)).toEqual(removed);
+  const picked = { ...loaded, boxes: loaded.boxes.map((b) => (b.fieldId === 'strength' ? { ...b, exerciseId: 7 } : b)) };
+  expect(fromSaved(toSaved(picked), enabled, none)).toEqual(picked);
+});
+
+test('switching something on adds its box', () => {
+  const layout = fromSaved(null, [], none);
+  expect(layout.boxes).toEqual([]);
+  const naps = withParts(modules.find((m) => m.id === 'sleep')!, ['naps']);
+  expect(fromSaved(toSaved(layout), [naps], none).boxes.map((b) => b.fieldId)).toEqual(['naps']);
+});
+
+test('every custom widget has a component', () => {
+  for (const c of modules.flatMap(customsOf)) expect(widgetComponent(c.moduleId, c.widget.id), c.key).toBeDefined();
 });

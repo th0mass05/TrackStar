@@ -3,11 +3,12 @@ import { defineModule } from '../../shared/module.ts';
 export default defineModule({
   id: 'bodyweight',
   name: 'Bodyweight',
-  description: 'Morning weight, with its trend and weekly rate of change.',
   order: 10,
-  defaultEnabled: true,
+  parts: {
+    weight: { name: 'Weight', package: 'fitness', questions: ['weight'] },
+  },
   fields: {
-    weight: { label: 'Morning weight', type: 'number', unit: 'kg', required: true, min: 20, max: 300, step: 0.1 },
+    weight: { label: 'Morning weight', type: 'number', unit: 'kg', required: true, min: 20, max: 300, step: 0.1, aim: 'latest' },
   },
   questions: [{ id: 'weight', prompt: 'What did you weigh this morning?', fields: ['weight'] }],
   widgets: [
