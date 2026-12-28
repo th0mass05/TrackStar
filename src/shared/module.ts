@@ -1,9 +1,7 @@
 /**
  * The module contract. A module is one folder in src/modules whose index.ts
- * default-exports defineModule({...}). Client and server both discover modules
- * by folder, so adding one never means editing a central list.
- *
- * index.ts is loaded by Node as well as the browser: keep it free of JSX.
+ * default-exports defineModule({...}). Modules are discovered by folder, so
+ * adding one never means editing a central list.
  */
 
 export type Source = 'measured' | 'estimated';
@@ -105,7 +103,7 @@ export function defineModule<FieldId extends string>(def: ModuleDef<FieldId>): M
   return def as unknown as ModuleDef;
 }
 
-/** Checks what the types can't, then sorts. Throws so a bad module fails at startup. */
+/** Checks what the types can't, then sorts. Throws so a bad module fails tests and startup. */
 export function buildRegistry(entries: { folder: string; def: ModuleDef }[]): ModuleDef[] {
   for (const { folder, def } of entries) {
     const fail = (message: string): never => {

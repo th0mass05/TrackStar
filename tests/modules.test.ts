@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { sleepHours } from '../src/modules/sleep/index.ts';
-import { modules } from '../src/server/registry.ts';
+import { modules } from '../src/client/registry.ts';
 import { buildRegistry, defineModule } from '../src/shared/module.ts';
 
 test('every module in the brief is discovered, in order', () => {

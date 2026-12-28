@@ -65,3 +65,17 @@ nav a.active { color: var(--accent); font-weight: 600; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; }
 .toggle small { display: block; }
 .toggle input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--accent); }
+
+.login { display: grid; gap: 1rem; max-width: 22rem; margin: 10vh auto 0; }
+.login h1 { margin: 0; }
+.login p { margin: 0; }
+.login label { display: grid; gap: 0.25rem; }
+.login input {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+}

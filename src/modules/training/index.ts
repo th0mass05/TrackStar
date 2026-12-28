@@ -2,7 +2,7 @@ import { defineModule } from '../../shared/module.ts';
 
 /**
  * Sessions, exercises, sets and the split live in this module's own tables
- * (see migrations/). Strength widgets will come from widgets.tsx.
+ * (see supabase/migrations). Strength widgets will come from widgets.tsx.
  */
 export default defineModule({
   id: 'training',

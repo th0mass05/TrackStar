@@ -2,11 +2,11 @@
 
 ## Stack
 
-TypeScript throughout: React + Vite, Fastify, SQLite (`better-sqlite3`).
+React + Vite + TypeScript, hosted on Vercel as a static site. The app talks directly to Supabase, which provides Postgres and login.
 
-- **One language.** A module definition drives both the form in the browser and validation on the server. With a Python backend, every module would be described twice.
-- **SQLite.** One user, one file, easy to back up. Every table is keyed by user, so moving to Postgres for accounts would be a contained job.
-- **No server build step.** Node 24 runs the TypeScript directly.
+- **No server of our own.** Nothing to run or keep online.
+- **Row-level security is the access control.** Every table has a `user_id`, and each user reaches only their own rows. Every new table needs the same rules; `tests/schema.test.ts` fails if one is missing row-level security.
+- **Validation** happens in the app from the module definitions, backed by database constraints.
 
 ## Module interface
 
@@ -15,17 +15,15 @@ The contract is [`src/shared/module.ts`](../src/shared/module.ts). [`bodyweight`
 ```
 src/modules/<id>/
   index.ts          fields, questions, widgets, targets, options (required)
-  migrations/*.sql  the module's own tables, if it needs any
   widgets.tsx       custom dashboard components, if it needs any (not wired up yet)
 ```
 
-Both client and server find modules by scanning the folder. To add one, create `src/modules/<id>/index.ts` and restart the server. Most modules need no new tables.
+The app finds modules by scanning the folder, so adding one means creating `src/modules/<id>/index.ts`. Most need no new tables. One that does also needs a file in `supabase/migrations`.
 
 ## Data model
 
 | Table | Holds |
 | --- | --- |
-| `users` | One row for now |
 | `module_settings` | On/off and options per module |
 | `targets` | Target values with a start date, so changing one doesn't alter past weeks |
 | `daily_values` | One value per field per day, measured or estimated |
@@ -66,8 +64,7 @@ Rules:
 
 ## Open questions
 
-1. **Where will it run?** Using it on a phone needs either a home computer that stays on or a hosted server. Hosting it publicly would need a login first.
-2. **Reminders.** A notification while the app is closed needs HTTPS and push support, and on iPhone the app must be added to the Home Screen. This depends on question 1.
-3. **Meals and daily totals.** If a day has both, which counts? Suggested: the meal sum fills in the total, and you can override it.
-4. **Plateau rule.** Suggested: no new best estimated 1RM in the last 3 sessions of that exercise.
-5. **"Close to" kcal target.** How near counts as a hit? Suggested: within 5%.
+1. **Reminders.** A notification while the app is closed needs web push sent from a scheduled Supabase function, and on iPhone the app must be added to the Home Screen.
+2. **Meals and daily totals.** If a day has both, which counts? Suggested: the meal sum fills in the total, and you can override it.
+3. **Plateau rule.** Suggested: no new best estimated 1RM in the last 3 sessions of that exercise.
+4. **"Close to" kcal target.** How near counts as a hit? Suggested: within 5%.

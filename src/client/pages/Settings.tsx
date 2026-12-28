@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { supabase } from '../supabase.ts';
 import { useModules } from '../useModules.tsx';
 
 export function Settings() {
@@ -42,6 +43,10 @@ export function Settings() {
           </li>
         ))}
       </ul>
+      <h2>Account</h2>
+      <p>
+        <button type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Log out</button>
+      </p>
     </>
   );
 }
