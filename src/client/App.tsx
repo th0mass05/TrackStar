@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from 'react-router';
 import { AuthGate } from './AuthGate.tsx';
+import { Dashboard } from './pages/Dashboard.tsx';
 import { Placeholder } from './pages/Placeholder.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { Today } from './pages/Today.tsx';
@@ -26,7 +27,7 @@ function SignedIn() {
           <Route path="/check-in/:date?" element={<Placeholder title="Check-in" />} />
           <Route path="/workout/:id?" element={<Placeholder title="Log a workout" />} />
           <Route path="/spending" element={<Placeholder title="Spending" />} />
-          <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/strength/:exerciseId?" element={<Placeholder title="Strength" />} />
           <Route path="/calendar" element={<Placeholder title="Calendar" />} />
           <Route path="/weekly" element={<Placeholder title="Weekly summary" />} />

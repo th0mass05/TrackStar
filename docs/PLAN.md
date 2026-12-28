@@ -28,6 +28,7 @@ The app finds modules by scanning the folder, so adding one means creating `src/
 | `targets` | Target values with a start date, so changing one doesn't alter past weeks |
 | `daily_values` | One value per field per day, measured or estimated |
 | `records` | Several entries per day: meals, purchases |
+| `dashboards` | Your dashboard boxes: order, graph type, colour, name |
 | `training_*` | Exercise library, sessions, sets, split |
 
 Rules:
@@ -46,7 +47,7 @@ Rules:
 | `/check-in/:date?` | Guided check-in; a date backfills | Placeholder |
 | `/workout/:id?` | Log or edit a gym session | Placeholder |
 | `/spending` | Add purchases | Placeholder |
-| `/dashboard` | Cards and charts | Placeholder |
+| `/dashboard` | Cards and charts | Works for daily numbers and scores; training and spending still to come |
 | `/strength/:exerciseId?` | Progress per exercise | Placeholder |
 | `/calendar` | Gym and check-in heatmap; opens past days | Placeholder |
 | `/weekly` | Weekly summary | Placeholder |

@@ -34,7 +34,7 @@ test('every table has row-level security and starts empty', async () => {
   const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
     "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'",
   );
-  expect(rows).toHaveLength(10);
+  expect(rows).toHaveLength(11);
   for (const { relname, relrowsecurity } of rows) {
     expect(relrowsecurity, relname).toBe(true);
     expect((await db.query(`select * from public.${relname}`)).rows, relname).toEqual([]);
